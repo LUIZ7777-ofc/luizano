@@ -12,6 +12,7 @@ Recursos:
 """
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -119,6 +120,11 @@ store = Store()
 
 
 # ──────────────────────────── HELPERS ────────────────────────────
+EMOJI_CADETE_PNG_BASE64 = (
+    "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAEdklEQVR42u3dP4oUQRQG8D6DRrrZChoYKCZmmwmGYmAieAKPIXgIE68gmLiBB/AEBoJewDOsdDDSDLuzVV3vz/e9+gpe6DjM96tX1b0zXcuioaGhMe24e352pU+hYKhepU93ssAFQoELhIIXBIUuDApeEAoG//3zO0GoGPwarHUJAnDwHoFHgVD4RKF7YVDwhKF7YFD4xMFbQVD4gcE/eXMBCUHBG4VrVYIQFD5K4J4gpkEQEXxk6NYYSiPwDB8hdCsMJRHMGHwUhCnDZwp+BAI9AuvwLYO49/S8q7Ig0CKoFL4XhLIILMNHCT4bAg0CxPAtg/eCUAYBUviewXtAsEJAHT5b8BndABIBSviZAKZFoPAnR6DwcREofCG4gm39qNf4bPcK0pYCzf6Ju0CF8H9+ed1cQmAIAGXmRwGIQhAGoEL4rAAgEAjAxF2g0q6fFUAqgr0ArL9QMTuAUwjcAKDMfvRLP4RvFbkgQJn9ApDUBVBmvwCMdwHNfnWBq2ln/98fn3bVtF0Aafa3AtgbsjeO6N8bmHQBJgDRwfdiKAfAu/3feXhWvuCXgczZLwC+XQC+/QtA8jKQvfsXgORlIHvzJwDJy4AATAwA7fJvWwiXe72V+fyBXfsApLt/ApCwD0Cd/Wv9+vqBKvz1/WY/haQEgPWDPC704I9LAAzDR0Zw6v0KgAAIgFX4rQiePX5gEmzL67S8XwEI7ABraIcaDb/1ddQBQABsQxtB0Ps6AgB0FZDRAXQVAHYfIHIPQH8fADl83QkUAgGYfQlgQ0A3+wVAAARAALABsCBAOZNAAASgHgB0BEinkpQFgIoA7VgaARCAOt8JREeAeCiVKQDELrAHwcdXF7cWS/guvw5iA9CLwBoA6rF0tD8M8UZgCQD5XELa3wYy7AsYDqV0AYDeBSIQMJxKOvyQCHYAHhCYjqWlfkKIR/35tu9r5Ou/YzyTuNwzgiwA3FSHoG8qNgAlHxLlCeC2mhJAhWXg/vNH/2sEwOE1pmn/7F1gG7wlgG2Vn/2MXeC6oLwAZEIIe1YwSxc4FZA3gAwIFI+Lj0DQEkwUgCgIKaeGoHWBnkCiAXhDoDoyxhLBnhAyAXhAmPbgqNHwMwFYQZj22DiLD39bL96/bCrr/3cUwZSHR0aFHYmCNvzos4Ozw/ZEoQOki4Q/AoEy/BYAo0sBY/heCEbCdwPg2QVYg/dAADn7PRFkhv/78m0qBLrwLZaCLYKs8NfgjysbwWj4YQCsEGS2fG8AvQiowh9FkL3eXxe+F4IeCFThjyBA2OxFhT+KADr8VgDHCBB2+dEAWhH0hp8OYA8CpMu8iOB7ENCF34uA+To/qgvQhd+DQABsACyoYxRA5fCtACzoQwDGEFCHfwoBYvuP3gSOdIGFbSADyLgMHAGwsA7U9s8EYGEfDLMfFcFSZaCt/5nhtwJYKg0BEADIy7+Mq4DpAMx+9296BAIgAAKgfYDtXxWtqudPr1a1aOBBUPCCoOCFQaELgoIXCAUuEAp8Jiz6FDSmHf8ABZ7bshT/t+QAAAAASUVORK5CYII="
+)
+
+
 def emoji_cadete(guild: discord.Guild | None) -> str:
     emoji = discord.utils.get(guild.emojis, name="ebdp_cadete") if guild else None
     return str(emoji) if emoji else "🎖️"
@@ -129,7 +135,7 @@ async def garantir_emoji_cadete(guild: discord.Guild) -> discord.Emoji:
     if emoji:
         return emoji
 
-    imagem = Path(__file__).with_name("ebdp_cadete.png").read_bytes()
+    imagem = base64.b64decode(EMOJI_CADETE_PNG_BASE64)
     return await guild.create_custom_emoji(
         name="ebdp_cadete",
         image=imagem,
