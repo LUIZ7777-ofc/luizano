@@ -124,6 +124,19 @@ def emoji_cadete(guild: discord.Guild | None) -> str:
     return str(emoji) if emoji else "🎖️"
 
 
+async def garantir_emoji_cadete(guild: discord.Guild) -> discord.Emoji:
+    emoji = discord.utils.get(guild.emojis, name="ebdp_cadete")
+    if emoji:
+        return emoji
+
+    imagem = Path(__file__).with_name("ebdp_cadete.png").read_bytes()
+    return await guild.create_custom_emoji(
+        name="ebdp_cadete",
+        image=imagem,
+        reason="Emoji de cadete do painel de exames",
+    )
+
+
 async def get_or_create_role(guild: discord.Guild, name: str, **kwargs) -> discord.Role:
     role = discord.utils.get(guild.roles, name=name)
     if role is None:
@@ -985,6 +998,22 @@ async def exames(interaction: discord.Interaction):
 
 async def publicar_painel_exames(interaction: discord.Interaction):
     await interaction.response.defer(ephemeral=True)
+    try:
+        emoji = await garantir_emoji_cadete(interaction.guild)
+    except discord.Forbidden:
+        await interaction.followup.send(
+            "❌ Não consegui criar `ebdp_cadete`. Dê ao bot a permissão **Gerenciar expressões** e tente de novo.",
+            ephemeral=True,
+        )
+        return
+    except discord.HTTPException as error:
+        if error.code == 30008:
+            detalhe = "O servidor atingiu o limite de emojis personalizados."
+        else:
+            detalhe = f"Erro do Discord ao criar o emoji: `{error}`"
+        await interaction.followup.send(f"❌ {detalhe}", ephemeral=True)
+        return
+
     divisoes = [
         ("🔪 BAC", "BAC"),
         ("🛡️ BPE", "BPE"),
@@ -1007,7 +1036,7 @@ async def publicar_painel_exames(interaction: discord.Interaction):
         cargos.append(cargo)
 
     embed = discord.Embed(
-        title=f"{emoji_cadete(interaction.guild)} 📋 EXAMES DAS DIVISÕES",
+        title=f"{emoji} 📋 EXAMES DAS DIVISÕES",
         description=(
             "🔔 **Atenção, militares!**\n\n"
             "Estão abertas as convocações para os exames das divisões abaixo. "
