@@ -62,6 +62,7 @@ AZUL = discord.Color.from_str("#002776")
 CARGO_OFICIAL = "Oficial"
 CARGO_RECRUTADOR = "Recrutador"
 GRUPO_ROBLOX_ID = 708435811
+CANAL_VOZ_ORIGEM_PUSH_ID = 1582520941156503683
 
 # Patentes (da mais baixa para a mais alta): (nome, cor)
 PATENTES: list[tuple[str, str]] = [
@@ -1260,6 +1261,65 @@ async def ranking(interaction: discord.Interaction):
     linhas = [f"{medalhas[i]} <@{uid}> — **{xp} XP** (nv {nivel_por_xp(xp)})" for i, (uid, xp) in enumerate(top)]
     await interaction.response.send_message(
         embed=discord.Embed(title="🏆 RANKING", description="\n".join(linhas) or "Ninguém ainda.", color=AMARELO)
+    )
+
+
+@bot.tree.command(name="push", description="Move um membro da call de origem para outra call")
+@app_commands.default_permissions(administrator=True)
+@app_commands.checks.has_permissions(administrator=True)
+@app_commands.describe(membro="Membro que será movido", destino="Canal de voz para onde será movido")
+async def push(
+    interaction: discord.Interaction,
+    membro: discord.Member,
+    destino: discord.VoiceChannel,
+):
+    guild = interaction.guild
+    if guild is None:
+        return await interaction.response.send_message(
+            "❌ Use este comando dentro do servidor.",
+            ephemeral=True,
+        )
+    if destino.guild.id != guild.id:
+        return await interaction.response.send_message(
+            "❌ O canal de destino precisa estar neste mesmo servidor.",
+            ephemeral=True,
+        )
+
+    bot_member = guild.me
+    if bot_member is None or not bot_member.guild_permissions.move_members:
+        return await interaction.response.send_message(
+            "❌ Preciso da permissão **Mover membros** para usar este comando.",
+            ephemeral=True,
+        )
+
+    if membro.voice is None or membro.voice.channel.id != CANAL_VOZ_ORIGEM_PUSH_ID:
+        return await interaction.response.send_message(
+            "❌ Esse membro precisa estar na call de origem autorizada para ser movido.",
+            ephemeral=True,
+        )
+    if membro.voice.channel.id == destino.id:
+        return await interaction.response.send_message(
+            f"ℹ️ {membro.mention} já está nesse canal de voz.",
+            ephemeral=True,
+        )
+
+    try:
+        await membro.move_to(destino, reason=f"/push usado por {interaction.user}")
+    except discord.Forbidden:
+        return await interaction.response.send_message(
+            "❌ Não consegui mover o membro. Confira se tenho **Mover membros** e acesso ao canal de destino.",
+            ephemeral=True,
+        )
+    except discord.HTTPException:
+        log.exception("Falha ao mover %s com /push para %s", membro.id, destino.id)
+        return await interaction.response.send_message(
+            "❌ O Discord não conseguiu concluir a mudança de canal.",
+            ephemeral=True,
+        )
+
+    await interaction.response.send_message(
+        f"✅ {membro.mention} foi movido para {destino.mention}.",
+        ephemeral=True,
     )
 
 
