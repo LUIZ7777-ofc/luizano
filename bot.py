@@ -119,6 +119,11 @@ store = Store()
 
 
 # ──────────────────────────── HELPERS ────────────────────────────
+def emoji_cadete(guild: discord.Guild | None) -> str:
+    emoji = discord.utils.get(guild.emojis, name="ebdp_cadete") if guild else None
+    return str(emoji) if emoji else "🎖️"
+
+
 async def get_or_create_role(guild: discord.Guild, name: str, **kwargs) -> discord.Role:
     role = discord.utils.get(guild.roles, name=name)
     if role is None:
@@ -411,7 +416,8 @@ class TicketView(discord.ui.View):
             return await interaction.response.send_message("Candidato não está mais no servidor.", ephemeral=True)
         await definir_patente(alvo, 0, f"Aceito por {interaction.user}")
         await interaction.response.send_message(
-            f"🎖️ {alvo.mention} foi **ACEITO** por {interaction.user.mention} e agora é **Recruta**! "
+            f"{emoji_cadete(interaction.guild)} {alvo.mention} foi **ACEITO** por {interaction.user.mention} "
+            "e agora é **Recruta**! "
             "Use `/verificar` para vincular seu Roblox."
         )
         await enviar_log(interaction.guild, "✅ Alistamento aceito", f"{alvo.mention} por {interaction.user.mention}", VERDE)
@@ -1201,7 +1207,10 @@ async def perfil(interaction: discord.Interaction, membro: discord.Member | None
     idx = patente_do_membro(membro)
     emb = discord.Embed(title=f"🪖 {membro.display_name}", color=VERDE)
     emb.set_thumbnail(url=membro.display_avatar.url)
-    emb.add_field(name="Patente", value=NOMES_PATENTES[idx] if idx is not None else "Civil", inline=True)
+    patente = NOMES_PATENTES[idx] if idx is not None else "Civil"
+    if patente == "Recruta":
+        patente = f"{emoji_cadete(membro.guild)} {patente}"
+    emb.add_field(name="Patente", value=patente, inline=True)
     emb.add_field(name="Nível", value=str(nivel_por_xp(xp)), inline=True)
     emb.add_field(name="XP", value=str(xp), inline=True)
     emb.add_field(name="Roblox", value=store.data["roblox"].get(str(membro.id), "Não vinculado"), inline=False)
