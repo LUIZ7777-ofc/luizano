@@ -1007,7 +1007,7 @@ async def publicar_painel_exames(interaction: discord.Interaction):
         cargos.append(cargo)
 
     embed = discord.Embed(
-        title="📋 EXAMES DAS DIVISÕES",
+        title=f"{emoji_cadete(interaction.guild)} 📋 EXAMES DAS DIVISÕES",
         description=(
             "🔔 **Atenção, militares!**\n\n"
             "Estão abertas as convocações para os exames das divisões abaixo. "
