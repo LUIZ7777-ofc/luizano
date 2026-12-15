@@ -251,6 +251,59 @@ class PingView(discord.ui.View):
         return callback
 
 
+class ExameRolesView(discord.ui.View):
+    """Botões persistentes para receber ou remover os cargos das divisões."""
+
+    def __init__(self):
+        super().__init__(timeout=None)
+        divisoes = (
+            ("BAC", "🔪"),
+            ("BPE", "🛡️"),
+            ("BFE", "⚔️"),
+            ("CIE", "🔎"),
+            ("BIP", "🪂"),
+            ("COpEsp", "🗡️"),
+            ("CYBER", "💻"),
+        )
+        for nome_cargo, emoji in divisoes:
+            botao = discord.ui.Button(
+                label=nome_cargo,
+                emoji=emoji,
+                style=discord.ButtonStyle.secondary,
+                custom_id=f"exames:{nome_cargo.lower()}",
+            )
+            botao.callback = self._fabricar_callback(nome_cargo, emoji)
+            self.add_item(botao)
+
+    @staticmethod
+    def _fabricar_callback(nome_cargo: str, emoji: str):
+        async def callback(interaction: discord.Interaction):
+            guild = interaction.guild
+            membro = interaction.user
+            if guild is None or not isinstance(membro, discord.Member):
+                return await interaction.response.send_message(
+                    "❌ Este botão só pode ser usado dentro do servidor.",
+                    ephemeral=True,
+                )
+
+            cargo = discord.utils.get(guild.roles, name=nome_cargo)
+            if cargo is None:
+                return await interaction.response.send_message(
+                    f"❌ O cargo **{nome_cargo}** não existe. Peça à equipe para publicar o painel novamente.",
+                    ephemeral=True,
+                )
+
+            if cargo in membro.roles:
+                await membro.remove_roles(cargo, reason="Botão de cargo dos exames")
+                resposta = f"{emoji} Você removeu o cargo **{nome_cargo}**."
+            else:
+                await membro.add_roles(cargo, reason="Botão de cargo dos exames")
+                resposta = f"{emoji} Você recebeu o cargo **{nome_cargo}**."
+            await interaction.response.send_message(resposta, ephemeral=True)
+
+        return callback
+
+
 def embed_painel_ping() -> discord.Embed:
     linhas = [f"{e} **{n}** — {d}" for n, e, d in PINGS.values()]
     emb = discord.Embed(
@@ -430,25 +483,37 @@ class ExercitoBot(commands.Bot):
         intents.members = True  # ative "Server Members Intent" no Developer Portal
         intents.message_content = True
         super().__init__(command_prefix="!", intents=intents, help_command=None)
-        self.session: aiohttp.ClientSession
+        self.session: aiohttp.ClientSession | None = None
         self.xp_cooldown: dict[int, float] = {}
         self.guild_commands_synced: set[int] = set()
 
     async def setup_hook(self):
         self.session = aiohttp.ClientSession()
-        for view in (PingView(), RecrutamentoView(), TicketView(), EventoView()):
+        for view in (PingView(), ExameRolesView(), RecrutamentoView(), TicketView(), EventoView()):
             self.add_view(view)
         await self.tree.sync()
         for guild_id in GUILD_IDS:
             guild = discord.Object(id=guild_id)
             self.tree.copy_global_to(guild=guild)
-            commands_synced = await self.tree.sync(guild=guild)
+            try:
+                commands_synced = await self.tree.sync(guild=guild)
+            except discord.Forbidden:
+                log.exception(
+                    "Sem acesso para sincronizar comandos no servidor %s; "
+                    "confira se o bot está instalado nele e se o ID está correto",
+                    guild_id,
+                )
+                continue
+            except discord.HTTPException:
+                log.exception("Falha HTTP ao sincronizar comandos no servidor %s", guild_id)
+                continue
             self.guild_commands_synced.add(guild_id)
             log.info("Sincronizados %d comandos no servidor %s", len(commands_synced), guild_id)
         self.trocar_status.start()
 
     async def close(self):
-        await self.session.close()
+        if self.session is not None and not self.session.closed:
+            await self.session.close()
         await super().close()
 
     @tasks.loop(minutes=2)
@@ -919,6 +984,9 @@ async def publicar_painel_exames(interaction: discord.Interaction):
         ("🛡️ BPE", "BPE"),
         ("⚔️ BFE", "BFE"),
         ("🔎 CIE", "CIE"),
+        ("🪂 BIP", "BIP"),
+        ("🗡️ COpEsp", "COpEsp"),
+        ("💻 CYBER", "CYBER"),
     ]
     cargos = []
     for _, nome in divisoes:
@@ -948,9 +1016,13 @@ async def publicar_painel_exames(interaction: discord.Interaction):
     await interaction.channel.send(
         content=" ".join(cargo.mention for cargo in cargos),
         embed=embed,
+        view=ExameRolesView(),
         allowed_mentions=discord.AllowedMentions(roles=True),
     )
-    await interaction.followup.send("✅ Embed de exames publicado e as quatro divisões foram mencionadas.", ephemeral=True)
+    await interaction.followup.send(
+        "✅ Embed publicado e divisões mencionadas. Os botões permitem pegar ou remover cada cargo.",
+        ephemeral=True,
+    )
 
 
 @painel.command(name="recrutamento", description="Publica o painel de alistamento")
@@ -1255,5 +1327,5 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
 
 if __name__ == "__main__":
     if not TOKEN:
-        raise SystemExit("Defina DISCORD_TOKEN no arquivo .env")
+        raise SystemExit("Configure DISCORD_TOKEN nas variáveis do ambiente ou no arquivo .env")
     bot.run(TOKEN)
