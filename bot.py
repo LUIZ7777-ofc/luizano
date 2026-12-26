@@ -1115,6 +1115,125 @@ async def publicar_painel_exames(interaction: discord.Interaction):
     )
 
 
+DIVISOES_EMBED: dict[str, tuple[str, discord.Color, str, str]] = {
+    "CIE": (
+        "🔎",
+        discord.Color.from_str("#1F8A70"),
+        "• Treinamento de inteligência\n• Análise de dados e coleta de informações\n• Investigação e segurança",
+        "Liderança, disciplina e análise.",
+    ),
+    "ESA": (
+        "🎖️",
+        discord.Color.from_str("#2E7D32"),
+        "• Formação completa de sargentos\n• Treinamento, preparação e liderança\n• Progressão militar",
+        "Formar líderes prontos para servir.",
+    ),
+    "EsPCEx": (
+        "🎓",
+        discord.Color.from_str("#3F51B5"),
+        "• Treinamentos militares preparatórios\n• Sistema de evolução de promoções\n• Aulas de formação tática estratégica",
+        "Disciplina, estudo e liderança.",
+    ),
+    "CIGS": (
+        "🌿",
+        discord.Color.from_str("#558B2F"),
+        "• Operações especiais na selva\n• Treinamento intensivo de combate\n• Sobrevivência e técnicas de guerrilha",
+        "Silêncio, resistência e precisão.",
+    ),
+    "BIP": (
+        "🪂",
+        discord.Color.from_str("#78909C"),
+        "• Treinamento de tropas aeroterrestres\n• Técnicas de combate e infiltração\n• Operações de alta mobilidade",
+        "Dominar os céus, vencer em terra.",
+    ),
+    "COpEsp": (
+        "🗡️",
+        discord.Color.from_str("#BF360C"),
+        "• Operações especiais\n• Formações avançadas de combate\n• Treinamento intenso e missões especiais",
+        "Silêncio, velocidade e precisão.",
+    ),
+}
+
+
+async def publicar_embed_divisao(interaction: discord.Interaction, nome: str) -> None:
+    emoji_divisao, cor, descricao, lema = DIVISOES_EMBED[nome]
+    await interaction.response.defer(ephemeral=True)
+
+    cargo = await get_or_create_role(
+        interaction.guild,
+        nome,
+        mentionable=True,
+        hoist=True,
+    )
+    if not cargo.mentionable:
+        await cargo.edit(mentionable=True, reason=f"Configuração do exame {nome}")
+
+    emb = discord.Embed(
+        title=f"{emoji_divisao} {nome}",
+        description=(
+            f"{descricao}\n\n"
+            "## 🎖️ Lema Oficial:\n"
+            f"“{lema}”\n\n"
+            "## ⚠️ Curso\n"
+            f"Interessados devem aguardar a convocação para o cargo {cargo.mention}."
+        ),
+        color=cor,
+    )
+    emb.set_footer(text=f"{NOME_EXERCITO} • Convocação de exames")
+
+    await interaction.channel.send(
+        content=cargo.mention,
+        embed=emb,
+        allowed_mentions=discord.AllowedMentions(roles=True),
+    )
+    await interaction.followup.send(
+        f"✅ Embed da divisão **{nome}** publicado.",
+        ephemeral=True,
+    )
+
+
+@bot.tree.command(name="cie", description="Publica o embed de exames da CIE")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.checks.has_permissions(manage_guild=True)
+async def cie(interaction: discord.Interaction):
+    await publicar_embed_divisao(interaction, "CIE")
+
+
+@bot.tree.command(name="esa", description="Publica o embed de exames da ESA")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.checks.has_permissions(manage_guild=True)
+async def esa(interaction: discord.Interaction):
+    await publicar_embed_divisao(interaction, "ESA")
+
+
+@bot.tree.command(name="espcex", description="Publica o embed de exames da EsPCEx")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.checks.has_permissions(manage_guild=True)
+async def espcex(interaction: discord.Interaction):
+    await publicar_embed_divisao(interaction, "EsPCEx")
+
+
+@bot.tree.command(name="cigs", description="Publica o embed de exames do CIGS")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.checks.has_permissions(manage_guild=True)
+async def cigs(interaction: discord.Interaction):
+    await publicar_embed_divisao(interaction, "CIGS")
+
+
+@bot.tree.command(name="bip", description="Publica o embed de exames da BIP")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.checks.has_permissions(manage_guild=True)
+async def bip(interaction: discord.Interaction):
+    await publicar_embed_divisao(interaction, "BIP")
+
+
+@bot.tree.command(name="copespecial", description="Publica o embed de exames do COpEsp")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.checks.has_permissions(manage_guild=True)
+async def copespecial(interaction: discord.Interaction):
+    await publicar_embed_divisao(interaction, "COpEsp")
+
+
 @painel.command(name="recrutamento", description="Publica o painel de alistamento")
 async def painel_recrutamento(interaction: discord.Interaction):
     emb = discord.Embed(
