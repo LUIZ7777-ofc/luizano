@@ -282,13 +282,12 @@ class ExameRolesView(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
         divisoes = (
-            ("BAC", "🔪"),
-            ("BPE", "🛡️"),
-            ("BFE", "⚔️"),
             ("CIE", "🔎"),
+            ("ESA", "🎖️"),
+            ("EsPCEx", "🎓"),
+            ("CIGS", "🌿"),
             ("BIP", "🪂"),
             ("COpEsp", "🗡️"),
-            ("CYBER", "💻"),
         )
         for nome_cargo, emoji in divisoes:
             botao = discord.ui.Button(
@@ -996,7 +995,7 @@ async def painel_exames(interaction: discord.Interaction):
     await publicar_painel_exames(interaction)
 
 
-@bot.tree.command(name="exames", description="Publica um aviso de exames e marca BAC, BPE, BFE e CIE")
+@bot.tree.command(name="exames", description="Publica os cards de exames das divisões")
 @app_commands.default_permissions(manage_guild=True)
 @app_commands.checks.has_permissions(manage_guild=True)
 async def exames(interaction: discord.Interaction):
@@ -1022,16 +1021,39 @@ async def publicar_painel_exames(interaction: discord.Interaction):
         return
 
     divisoes = [
-        ("🔪 BAC", "BAC"),
-        ("🛡️ BPE", "BPE"),
-        ("⚔️ BFE", "BFE"),
-        ("🔎 CIE", "CIE"),
-        ("🪂 BIP", "BIP"),
-        ("🗡️ COpEsp", "COpEsp"),
-        ("💻 CYBER", "CYBER"),
+        ("CIE", "🔎", discord.Color.from_str("#1F8A70"), (
+            "• Treinamento de inteligência\n"
+            "• Análise de dados e coleta de informações\n"
+            "• Investigação e segurança"
+        )),
+        ("ESA", "🎖️", discord.Color.from_str("#2E7D32"), (
+            "• Formação completa de sargentos\n"
+            "• Treinamento, preparação e liderança\n"
+            "• Progressão militar"
+        )),
+        ("EsPCEx", "🎓", discord.Color.from_str("#3F51B5"), (
+            "• Treinamentos militares preparatórios\n"
+            "• Sistema de evolução de promoções\n"
+            "• Aulas de formação tática estratégica"
+        )),
+        ("CIGS", "🌿", discord.Color.from_str("#558B2F"), (
+            "• Operações especiais na selva\n"
+            "• Treinamento intensivo de combate\n"
+            "• Sobrevivência e técnicas de guerrilha"
+        )),
+        ("BIP", "🪂", discord.Color.from_str("#B0BEC5"), (
+            "• Treinamento de tropas aeroterrestres\n"
+            "• Técnicas de combate e infiltração\n"
+            "• Operações de alta mobilidade"
+        )),
+        ("COpEsp", "🗡️", discord.Color.from_str("#BF360C"), (
+            "• Operações especiais\n"
+            "• Formações avançadas de combate\n"
+            "• Treinamento intenso e missões especiais"
+        )),
     ]
     cargos = []
-    for _, nome in divisoes:
+    for nome, _, _, _ in divisoes:
         cargo = await get_or_create_role(
             interaction.guild,
             nome,
@@ -1042,25 +1064,51 @@ async def publicar_painel_exames(interaction: discord.Interaction):
             await cargo.edit(mentionable=True, reason="Configuração dos pings de exames")
         cargos.append(cargo)
 
-    embed = discord.Embed(
-        title=f"{emoji} 📋 EXAMES DAS DIVISÕES",
+    introducao = discord.Embed(
+        title=f"{emoji} EXAMES DAS DIVISÕES",
         description=(
-            "🔔 **Atenção, militares!**\n\n"
-            "Estão abertas as convocações para os exames das divisões abaixo. "
-            "Os interessados devem acompanhar as instruções dos responsáveis e comparecer no horário informado.\n\n"
-            + "\n".join(f"{emoji} **{nome}** — {cargo.mention}" for (emoji, nome), cargo in zip(divisoes, cargos))
-            + "\n\n📌 Fiquem atentos a este canal para receber data, horário e requisitos."
+            "• Patrulhamentos e operações\n"
+            "• Controle tático e proteção de áreas militares\n"
+            "• Treinamentos militares\n\n"
+            "🥇 **Lema Oficial:**\n"
+            "“Servir, proteger e manter a ordem.”"
         ),
         color=AMARELO,
-        timestamp=discord.utils.utcnow(),
     )
-    embed.set_footer(text=f"{NOME_EXERCITO} • Convocação de exames")
+    introducao.set_thumbnail(url="https://upload.wikimedia.org/wikipedia/commons/0/05/Flag_of_Brazil.svg")
+    introducao.set_footer(text=f"{NOME_EXERCITO} • Convocação de exames")
+
+    cards = []
+    for (nome, emoji_divisao, cor, descricao), cargo in zip(divisoes, cargos):
+        card = discord.Embed(
+            title=f"{emoji_divisao} {nome}",
+            description=descricao,
+            color=cor,
+        )
+        card.add_field(
+            name="🎖️ Lema Oficial",
+            value="Disciplina, preparo e dedicação.",
+            inline=False,
+        )
+        card.add_field(
+            name="⚠️ Curso",
+            value=f"Interessados devem aguardar a convocação para o cargo {cargo.mention}.",
+            inline=False,
+        )
+        card.set_footer(text=f"{NOME_EXERCITO} • {nome}")
+        cards.append(card)
+
     await interaction.channel.send(
         content=" ".join(cargo.mention for cargo in cargos),
-        embed=embed,
+        embed=introducao,
         view=ExameRolesView(),
         allowed_mentions=discord.AllowedMentions(roles=True),
     )
+    for inicio in range(0, len(cards), 3):
+        await interaction.channel.send(
+            embeds=cards[inicio:inicio + 3],
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
     await interaction.followup.send(
         "✅ Embed publicado e divisões mencionadas. Os botões permitem pegar ou remover cada cargo.",
         ephemeral=True,
